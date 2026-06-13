@@ -1,0 +1,40 @@
+{% for hidden_field in form.hidden_fields %}
+    {{ hidden_field }}
+{% endfor %}
+
+{% if form.errors %}
+    <div class="status-panel danger error-summary">
+        <h3>Please fix the highlighted fields.</h3>
+        {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}
+                <p>{{ error }}</p>
+            {% endfor %}
+        {% else %}
+            <p>Review the fields below and correct the missing or invalid information.</p>
+        {% endif %}
+    </div>
+{% endif %}
+
+<div class="field-stack">
+    {% for field in form.visible_fields %}
+        <div class="field-block{% if field.errors %} has-errors{% endif %}">
+            <label for="{{ field.id_for_label }}">
+                {{ field.label }}
+                {% if field.field.required %}
+                    <span class="required-mark">*</span>
+                {% endif %}
+            </label>
+            {{ field }}
+            {% if field.help_text %}
+                <p class="field-help">{{ field.help_text|safe }}</p>
+            {% endif %}
+            {% if field.errors %}
+                <ul class="field-errors">
+                    {% for error in field.errors %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>

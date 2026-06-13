@@ -1,0 +1,79 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Attendance Status | Smart Attendance{% endblock %}
+
+{% block content %}
+    <section class="section-card status-panel {% if status == 'marked' %}success{% elif status == 'already_marked' or status == 'location_not_configured' %}warning{% else %}danger{% endif %}">
+        <p class="eyebrow">Attendance result</p>
+        {% if status == "marked" %}
+            <h1>Attendance marked successfully</h1>
+            <p>Your check-in for <strong>{{ lecture.subject }}</strong> has been saved after the time and location checks passed.</p>
+            <div class="surface-stack" style="margin-top: 1rem;">
+                <div class="list-card">
+                    <h3>Recorded details</h3>
+                    <div class="detail-list">
+                        <span>Teacher: {{ lecture.teacher.username }}</span>
+                        <span>Distance from lecture point: {{ distance_meters }} meters</span>
+                        {% if attendance %}
+                            <span>Marked at: {{ attendance.marked_at|date:"D, d M Y H:i" }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% elif status == "already_marked" %}
+            <h1>Attendance already recorded</h1>
+            <p>Your attendance for <strong>{{ lecture.subject }}</strong> has already been saved, so no second check-in was created.</p>
+            {% if attendance %}
+                <div class="surface-stack" style="margin-top: 1rem;">
+                    <div class="list-card">
+                        <h3>Existing record</h3>
+                        <div class="detail-list">
+                            <span>Teacher: {{ lecture.teacher.username }}</span>
+                            <span>Marked at: {{ attendance.marked_at|date:"D, d M Y H:i" }}</span>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        {% elif status == "outside_range" %}
+            <h1>Location check failed</h1>
+            <p>You are too far from the lecture location for <strong>{{ lecture.subject }}</strong>, so attendance was not marked.</p>
+            <div class="surface-stack" style="margin-top: 1rem;">
+                <div class="list-card">
+                    <h3>What to do next</h3>
+                    <div class="detail-list">
+                        <span>Your detected distance: {{ distance_meters }} meters</span>
+                        <span>Allowed radius: {{ lecture.allowed_radius_meters }} meters</span>
+                        <span>Move closer to the lecture location and try again before the QR expires.</span>
+                    </div>
+                </div>
+            </div>
+        {% elif status == "location_not_configured" %}
+            <h1>Lecture location is not configured yet</h1>
+            <p>This QR was opened successfully, but the teacher has not finished setting the lecture location for <strong>{{ lecture.subject }}</strong>.</p>
+            <div class="surface-stack" style="margin-top: 1rem;">
+                <div class="list-card">
+                    <h3>What to do next</h3>
+                    <div class="detail-list">
+                        <span>Ask the teacher to regenerate or update the lecture QR.</span>
+                        <span>Attendance cannot be marked until the lecture location and radius are configured.</span>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <h1>Lecture window has closed</h1>
+            <p>This QR code for <strong>{{ lecture.subject }}</strong> is no longer active, so attendance cannot be marked.</p>
+            <div class="surface-stack" style="margin-top: 1rem;">
+                <div class="list-card">
+                    <h3>What to do next</h3>
+                    <div class="detail-list">
+                        <span>Valid until: {{ lecture.valid_until|date:"D, d M Y H:i" }}</span>
+                        <span>Ask the teacher for a fresh QR code if the lecture is still ongoing.</span>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+        <div class="button-row" style="margin-top: 1rem;">
+            <a class="button-link" href="{% url 'home' %}">Back to dashboard</a>
+        </div>
+    </section>
+{% endblock %}

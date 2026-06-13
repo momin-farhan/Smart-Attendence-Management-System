@@ -1,0 +1,142 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Mark Attendance | Smart Attendance{% endblock %}
+
+{% block extra_head %}
+    <style>
+        .attendance-metric-grid {
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        }
+        .location-status-card {
+            display: grid;
+            gap: 0.85rem;
+        }
+        .attendance-help {
+            display: grid;
+            gap: 0.85rem;
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 560px) {
+            .attendance-metric-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 0.65rem;
+            }
+
+            .attendance-metric-grid .metric-card {
+                padding: 0.85rem 0.7rem;
+            }
+
+            .attendance-metric-grid .metric-value {
+                font-size: 1.2rem;
+            }
+
+            .attendance-metric-grid .metric-label {
+                font-size: 0.78rem;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <section class="hero-card">
+        <p class="eyebrow">Attendance checkpoint</p>
+        <h1 class="hero-title">{{ lecture.subject }}</h1>
+        <p class="hero-subtitle">
+            Your browser location is requested automatically. This screen is optimized for phone check-in so you can capture location and submit quickly with one hand.
+        </p>
+        <div class="metric-grid attendance-metric-grid">
+            <div class="metric-card">
+                <span class="metric-label">Teacher</span>
+                <strong class="metric-value" style="font-size: 1.6rem;">{{ lecture.teacher.username }}</strong>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Valid until</span>
+                <strong class="metric-value" style="font-size: 1.45rem;">{{ lecture.valid_until|date:"H:i" }}</strong>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Allowed radius</span>
+                <strong class="metric-value" style="font-size: 1.45rem;">{{ lecture.allowed_radius_meters }}m</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="two-column">
+        <div class="section-card">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Location capture</p>
+                    <h2>Use your current location</h2>
+                    <p class="muted">This page asks for your device location automatically as soon as it opens.</p>
+                </div>
+            </div>
+
+            <div id="location-status" class="info-strip location-status-card" aria-live="polite">Requesting your current location from the browser...</div>
+            <div class="button-row" style="margin-top: 1rem;">
+                <button id="detect-location" type="button">Use my current location</button>
+            </div>
+            <div class="attendance-help">
+                <p class="small-note">Best on phone: keep location turned on, stay near the lecture area, and do not close this page until you see the success screen.</p>
+            </div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Submit</p>
+                    <h2>Mark attendance</h2>
+                    <p class="muted">The submit button unlocks automatically after your device location is captured successfully.</p>
+                </div>
+            </div>
+            <form method="post" class="form-shell">
+                {% csrf_token %}
+                {% include "attendance/includes/form_fields.html" with form=form %}
+                <div class="mobile-action-bar">
+                    <button id="mark-attendance-button" type="submit" disabled>Mark attendance</button>
+                </div>
+            </form>
+        </div>
+    </section>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script>
+        const detectButton = document.getElementById("detect-location");
+        const statusText = document.getElementById("location-status");
+        const latitudeInput = document.getElementById("id_latitude");
+        const longitudeInput = document.getElementById("id_longitude");
+        const markAttendanceButton = document.getElementById("mark-attendance-button");
+
+        function updateAttendanceButtonState() {
+            markAttendanceButton.disabled = !(latitudeInput.value && longitudeInput.value);
+        }
+
+        function requestStudentLocation() {
+            if (!navigator.geolocation) {
+                statusText.textContent = "This browser does not support geolocation. Please use a supported device to mark attendance.";
+                updateAttendanceButtonState();
+                return;
+            }
+
+            statusText.textContent = "Detecting your location...";
+
+            navigator.geolocation.getCurrentPosition(
+                function (position) {
+                    latitudeInput.value = position.coords.latitude.toFixed(7);
+                    longitudeInput.value = position.coords.longitude.toFixed(7);
+                    statusText.textContent = "Location captured from your device. You can now submit attendance.";
+                    updateAttendanceButtonState();
+                },
+                function () {
+                    statusText.textContent = "We could not get your device location. Allow location access and try again.";
+                    updateAttendanceButtonState();
+                },
+                {enableHighAccuracy: true, timeout: 10000, maximumAge: 0}
+            );
+        }
+
+        detectButton.addEventListener("click", requestStudentLocation);
+        updateAttendanceButtonState();
+        requestStudentLocation();
+    </script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Register | Smart Attendance{% endblock %}
+
+{% block content %}
+    <div class="auth-wrap">
+        <section class="section-card auth-card">
+            <p class="eyebrow">Get started</p>
+            <h1>Create account</h1>
+            <p class="muted">Create a student account to scan lecture QR codes and mark attendance. Teacher accounts are created by the admin.</p>
+            <form method="post" class="form-shell">
+                {% csrf_token %}
+                {% include "attendance/includes/form_fields.html" with form=form %}
+                <div class="button-row">
+                    <button type="submit">Register</button>
+                </div>
+            </form>
+            <p class="small-note">Already have an account? <a href="{% url 'login' %}">Login here</a>.</p>
+            <p class="small-note">Teachers should use the username and password given by the admin.</p>
+        </section>
+    </div>
+{% endblock %}

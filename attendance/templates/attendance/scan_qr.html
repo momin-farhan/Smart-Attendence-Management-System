@@ -1,0 +1,287 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}QR Scanner | Smart Attendance{% endblock %}
+
+{% block extra_head %}
+    <style>
+        .scanner-shell {
+            display: grid;
+            gap: 1.2rem;
+        }
+        .scanner-stage {
+            position: relative;
+            width: min(100%, 520px);
+            margin: 0 auto;
+        }
+        .scanner-video-frame {
+            padding: 0.55rem;
+            border-radius: 28px;
+            background: linear-gradient(180deg, #13263d, #071019);
+            box-shadow: 0 24px 50px rgba(9, 16, 26, 0.26);
+        }
+        .scanner-video {
+            width: 100%;
+            aspect-ratio: 4 / 5;
+            object-fit: cover;
+            border-radius: 22px;
+            background: #0f172a;
+            display: block;
+        }
+        .scanner-overlay {
+            position: absolute;
+            inset: 1.5rem;
+            border-radius: 26px;
+            border: 2px solid rgba(255, 255, 255, 0.92);
+            box-shadow: inset 0 0 0 999px rgba(5, 13, 21, 0.18);
+            pointer-events: none;
+        }
+        .scanner-overlay::after {
+            content: "Hold the QR inside this frame";
+            position: absolute;
+            left: 50%;
+            bottom: 1rem;
+            transform: translateX(-50%);
+            padding: 0.45rem 0.8rem;
+            border-radius: 999px;
+            background: rgba(7, 16, 25, 0.82);
+            color: #f8fbff;
+            font-size: 0.82rem;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+        }
+        .scanner-status {
+            margin-top: 1rem;
+        }
+        .scanner-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        .manual-field {
+            margin-top: 0.75rem;
+        }
+        .scanner-tips {
+            display: grid;
+            gap: 0.85rem;
+        }
+
+        @media (max-width: 780px) {
+            .scanner-video {
+                aspect-ratio: 3 / 4;
+            }
+
+            .scanner-overlay {
+                inset: 1rem;
+                border-radius: 22px;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .scanner-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .scanner-video-frame {
+                padding: 0.4rem;
+                border-radius: 22px;
+            }
+
+            .scanner-overlay::after {
+                width: calc(100% - 2rem);
+                text-align: center;
+                white-space: normal;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <section class="hero-card">
+        <p class="eyebrow">Student scanner</p>
+        <h1 class="hero-title">QR scanner</h1>
+        <p class="hero-subtitle">Open this page on a phone, allow camera access, and point the camera at the teacher QR code. The layout is tuned for one-handed scanning and quick link opening.</p>
+    </section>
+
+    <div class="scanner-shell">
+        <section class="section-card">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Live camera mode</p>
+                    <h2>Scan instantly</h2>
+                </div>
+            </div>
+            <div class="scanner-stage">
+                <div class="scanner-video-frame">
+                    <video id="qr-video" class="scanner-video" autoplay playsinline muted></video>
+                </div>
+                <div class="scanner-overlay" aria-hidden="true"></div>
+            </div>
+            <div class="scanner-actions">
+                <button id="start-scanner" type="button">Start camera scanner</button>
+                <button id="stop-scanner" class="secondary" type="button">Stop scanner</button>
+            </div>
+            <div id="scanner-status" class="info-strip scanner-status" aria-live="polite">Press start to begin scanning.</div>
+            <div class="scanner-tips">
+                <p class="muted">The scanner will automatically open valid lecture QR links inside this app.</p>
+                <p class="small-note">Best on phone: use the back camera, hold the phone steady, and keep the QR fully inside the frame.</p>
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Manual fallback</p>
+                    <h2>Paste a QR link</h2>
+                </div>
+            </div>
+            <p class="muted">If camera scan is not available on your device, paste the QR link here.</p>
+            <input id="manual-qr-value" class="manual-field" type="text" placeholder="Paste QR link here" inputmode="url" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">
+            <div class="scanner-actions">
+                <button id="open-manual-qr" type="button">Open scanned link</button>
+            </div>
+        </section>
+    </div>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script>
+        const video = document.getElementById("qr-video");
+        const startButton = document.getElementById("start-scanner");
+        const stopButton = document.getElementById("stop-scanner");
+        const statusText = document.getElementById("scanner-status");
+        const manualQrValue = document.getElementById("manual-qr-value");
+        const manualOpenButton = document.getElementById("open-manual-qr");
+
+        let detector = null;
+        let mediaStream = null;
+        let animationFrameId = null;
+        let isScanning = false;
+
+        function buildSafeNavigationTarget(rawValue) {
+            const value = (rawValue || "").trim();
+            if (!value) {
+                return null;
+            }
+
+            if (value.startsWith("/mark/")) {
+                return new URL(value, window.location.origin).href;
+            }
+
+            try {
+                const parsed = new URL(value, window.location.origin);
+
+                if (parsed.pathname.startsWith("/mark/")) {
+                    return `${window.location.origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+                }
+
+                if (parsed.origin === window.location.origin) {
+                    return parsed.href;
+                }
+            } catch (error) {
+                return null;
+            }
+
+            return null;
+        }
+
+        function stopScanner() {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+                animationFrameId = null;
+            }
+
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(function (track) {
+                    track.stop();
+                });
+                mediaStream = null;
+            }
+
+            video.srcObject = null;
+            isScanning = false;
+        }
+
+        async function scanFrame() {
+            if (!isScanning || !detector || video.readyState < 2) {
+                animationFrameId = requestAnimationFrame(scanFrame);
+                return;
+            }
+
+            try {
+                const detectedCodes = await detector.detect(video);
+                if (detectedCodes.length > 0) {
+                    const targetUrl = buildSafeNavigationTarget(detectedCodes[0].rawValue);
+                    if (targetUrl) {
+                        statusText.textContent = "QR detected. Opening attendance page...";
+                        stopScanner();
+                        window.location.href = targetUrl;
+                        return;
+                    }
+
+                    statusText.textContent = "QR detected, but it is not a valid attendance link for this app.";
+                }
+            } catch (error) {
+                statusText.textContent = "Camera scan failed. You can try again or use the manual fallback.";
+            }
+
+            animationFrameId = requestAnimationFrame(scanFrame);
+        }
+
+        async function startScanner() {
+            if (!window.isSecureContext && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+                statusText.textContent = "Camera scanning needs HTTPS or localhost on this device. Use the manual fallback below if needed.";
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                statusText.textContent = "Camera access is not available in this browser. Use the manual fallback below.";
+                return;
+            }
+
+            if (!("BarcodeDetector" in window)) {
+                statusText.textContent = "Live QR scanning is not supported in this browser. Use the manual fallback below.";
+                return;
+            }
+
+            try {
+                detector = new BarcodeDetector({formats: ["qr_code"]});
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: {ideal: "environment"}
+                    },
+                    audio: false
+                });
+                video.srcObject = mediaStream;
+                await video.play();
+                isScanning = true;
+                statusText.textContent = "Scanner is running. Point the camera at the QR code.";
+                animationFrameId = requestAnimationFrame(scanFrame);
+            } catch (error) {
+                statusText.textContent = "Camera access was blocked or unavailable. Use the manual fallback below.";
+            }
+        }
+
+        startButton.addEventListener("click", function () {
+            stopScanner();
+            startScanner();
+        });
+
+        stopButton.addEventListener("click", function () {
+            stopScanner();
+            statusText.textContent = "Scanner stopped.";
+        });
+
+        manualOpenButton.addEventListener("click", function () {
+            const targetUrl = buildSafeNavigationTarget(manualQrValue.value);
+            if (!targetUrl) {
+                statusText.textContent = "Enter a valid attendance QR link from this app.";
+                return;
+            }
+
+            window.location.href = targetUrl;
+        });
+
+        window.addEventListener("beforeunload", stopScanner);
+    </script>
+{% endblock %}

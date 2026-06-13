@@ -1,0 +1,65 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Contact Us | Smart Attendance{% endblock %}
+
+{% block content %}
+    <section class="hero-card">
+        <p class="eyebrow">Contact us</p>
+        <h1 class="hero-title">We are here to help.</h1>
+        <p class="hero-subtitle">
+            Send a question, report an issue, or ask for help with attendance setup.
+            The footer at the bottom keeps the quick links and support details visible across the site.
+        </p>
+    </section>
+
+    <section class="two-column">
+        <div class="section-card">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Reach out</p>
+                    <h2>Send a message</h2>
+                    <p class="muted">Tell us what you need and we will keep it in the contact inbox.</p>
+                </div>
+            </div>
+
+            {% if submitted %}
+                <div class="status-panel success" style="margin-bottom: 1rem;">
+                    <h3>Message received</h3>
+                    <p>Thanks for reaching out. Your contact message has been saved successfully.</p>
+                </div>
+            {% endif %}
+
+            <form method="post" class="form-shell">
+                {% csrf_token %}
+                {% include "attendance/includes/form_fields.html" with form=form %}
+                <div class="button-row">
+                    <button type="submit">Send message</button>
+                </div>
+            </form>
+        </div>
+
+        <aside class="section-card">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Support desk</p>
+                    <h2>How we can help</h2>
+                </div>
+            </div>
+
+            <div class="surface-stack">
+                <div class="list-card">
+                    <h3>Bug reports</h3>
+                    <p class="muted">Share errors from login, lecture creation, QR scanning, or attendance marking.</p>
+                </div>
+                <div class="list-card">
+                    <h3>Feature requests</h3>
+                    <p class="muted">Ask for exports, analytics, notifications, or any extra admin tools you want next.</p>
+                </div>
+                <div class="list-card">
+                    <h3>Need quick details?</h3>
+                    <p class="muted">Use the footer below for direct links, support email, phone, and department address.</p>
+                </div>
+            </div>
+        </aside>
+    </section>
+{% endblock %}

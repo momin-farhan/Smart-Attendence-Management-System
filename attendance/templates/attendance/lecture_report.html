@@ -1,0 +1,89 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Lecture Report | Smart Attendance{% endblock %}
+
+{% block content %}
+    <section class="hero-card">
+        <p class="eyebrow">Teacher report</p>
+        <h1 class="hero-title">{{ lecture.subject }}</h1>
+        <p class="hero-subtitle">
+            Review who marked attendance for this lecture and export the full report as a CSV file for records or sharing.
+        </p>
+        <div class="cta-row">
+            <a class="button-link" href="{% url 'export_lecture_attendance_report' lecture.id %}">Export CSV report</a>
+            <a class="button-link secondary" href="{% url 'home' %}">Back to dashboard</a>
+        </div>
+        <div class="metric-grid" style="margin-top: 1.45rem;">
+            <div class="metric-card">
+                <span class="metric-label">Attendance marked</span>
+                <strong class="metric-value">{{ attendance_count }}</strong>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Valid until</span>
+                <strong class="metric-value" style="font-size: 1.45rem;">{{ lecture.valid_until|date:"H:i" }}</strong>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">Allowed radius</span>
+                <strong class="metric-value" style="font-size: 1.45rem;">{{ lecture.allowed_radius_meters }}m</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="page-grid">
+        <div class="section-card">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Attendance records</p>
+                    <h2>Student check-ins</h2>
+                    <p class="muted">The CSV file includes the same check-in data, including student coordinates and timestamps.</p>
+                </div>
+            </div>
+
+            <div class="surface-stack">
+                {% for record in attendance_records %}
+                    <article class="list-card">
+                        <div class="pill-row">
+                            <span class="pill">Present</span>
+                            <span class="pill neutral">{{ record.student.username }}</span>
+                        </div>
+                        <h3>{{ record.student.username }}</h3>
+                        <div class="detail-list">
+                            <span>Email: {{ record.student.email|default:"Not provided" }}</span>
+                            <span>Marked at {{ record.marked_at }}</span>
+                            <span>Coordinates: {{ record.latitude }}, {{ record.longitude }}</span>
+                        </div>
+                    </article>
+                {% empty %}
+                    <div class="empty-state">
+                        <h3>No student attendance marked yet.</h3>
+                        <p>Once students scan this lecture QR code successfully, their records will appear here and in the export.</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <aside class="section-card">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Lecture details</p>
+                    <h2>Report context</h2>
+                </div>
+            </div>
+
+            <div class="surface-stack">
+                <div class="list-card">
+                    <h3>Lecture summary</h3>
+                    <div class="detail-list">
+                        <span>Teacher: {{ lecture.teacher.username }}</span>
+                        <span>Created at {{ lecture.created_at }}</span>
+                        <span>Location: {{ lecture.latitude }}, {{ lecture.longitude }}</span>
+                    </div>
+                </div>
+                <div class="list-card">
+                    <h3>Export use</h3>
+                    <p class="muted">Use the CSV report for manual review, archives, or sharing with faculty outside the app.</p>
+                </div>
+            </div>
+        </aside>
+    </section>
+{% endblock %}

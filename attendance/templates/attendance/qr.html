@@ -1,0 +1,105 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Lecture QR | Smart Attendance{% endblock %}
+
+{% block content %}
+    <section class="hero-card">
+        <p class="eyebrow">Lecture ready</p>
+        <h1 class="hero-title">{{ lecture.subject }}</h1>
+        <p class="hero-subtitle">Your QR code is generated and valid until {{ lecture.valid_until }}.</p>
+    </section>
+
+    <section class="two-column">
+        <div class="section-card" id="qr-countdown-card" data-valid-until="{{ lecture.valid_until|date:'c' }}">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Time remaining</p>
+                    <h2>QR expiry countdown</h2>
+                </div>
+            </div>
+            <p class="hero-title" id="qr-countdown">--:--</p>
+            <p class="hero-subtitle" id="qr-countdown-message">
+                Students can scan this QR until the countdown reaches zero.
+            </p>
+        </div>
+
+        <div class="section-card">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Share this QR</p>
+                    <h2>Student check-in code</h2>
+                </div>
+            </div>
+            {% if lecture.qr_code %}
+                <img class="qr-image" src="{{ lecture.qr_code.url }}" alt="Lecture QR code">
+            {% endif %}
+        </div>
+
+        <div class="section-card">
+            <div class="section-head">
+                <div>
+                    <p class="eyebrow">Direct attendance link</p>
+                    <h2>Open on another device</h2>
+                </div>
+            </div>
+            <p class="mono-link"><a href="{{ qr_url }}">{{ qr_url }}</a></p>
+            <div class="button-row" style="margin-top: 1rem;">
+                <a class="button-link" href="{% url 'create_lecture' %}">Create another lecture</a>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        (function () {
+            const countdownCard = document.getElementById("qr-countdown-card");
+            const countdownElement = document.getElementById("qr-countdown");
+            const messageElement = document.getElementById("qr-countdown-message");
+
+            if (!countdownCard || !countdownElement || !messageElement) {
+                return;
+            }
+
+            const validUntilValue = countdownCard.dataset.validUntil;
+            const validUntil = new Date(validUntilValue);
+
+            if (Number.isNaN(validUntil.getTime())) {
+                countdownElement.textContent = "Unavailable";
+                messageElement.textContent = "We could not calculate the QR expiry time on this device.";
+                return;
+            }
+
+            function formatRemaining(milliseconds) {
+                const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+                const hours = Math.floor(totalSeconds / 3600);
+                const minutes = Math.floor((totalSeconds % 3600) / 60);
+                const seconds = totalSeconds % 60;
+
+                if (hours > 0) {
+                    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+                }
+
+                return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+            }
+
+            let timerId = null;
+
+            function updateCountdown() {
+                const remaining = validUntil.getTime() - Date.now();
+
+                if (remaining <= 0) {
+                    countdownElement.textContent = "Expired";
+                    messageElement.textContent = "This QR has expired. Create a new lecture QR to continue attendance.";
+                    if (timerId !== null) {
+                        window.clearInterval(timerId);
+                    }
+                    return;
+                }
+
+                countdownElement.textContent = formatRemaining(remaining);
+            }
+
+            updateCountdown();
+            timerId = window.setInterval(updateCountdown, 1000);
+        })();
+    </script>
+{% endblock %}

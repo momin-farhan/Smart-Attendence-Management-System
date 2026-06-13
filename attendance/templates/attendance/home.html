@@ -1,0 +1,244 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Home | Smart Attendance{% endblock %}
+
+{% block content %}
+    {% if not request.user.is_authenticated %}
+        <section class="hero-card">
+            <p class="eyebrow">Attendance without paper chaos</p>
+            <h1 class="hero-title">Smart Attendance</h1>
+            <p class="hero-subtitle">
+                Build a teacher-led QR check-in flow with time controls, live location checks,
+                and a student scanner that works from the phone camera.
+            </p>
+            <div class="cta-row">
+                <a class="button-link" href="{% url 'register' %}">Create account</a>
+                <a class="button-link secondary" href="{% url 'login' %}">Login</a>
+            </div>
+        </section>
+
+        <section class="page-grid">
+            <div class="section-card">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Teacher flow</p>
+                        <h2>Launch a QR checkpoint in minutes</h2>
+                    </div>
+                </div>
+                <div class="surface-stack">
+                    <div class="list-card">
+                        <h3>Create a lecture</h3>
+                        <p class="muted">Set subject, validity window, lecture point, and allowed attendance radius.</p>
+                    </div>
+                    <div class="list-card">
+                        <h3>Share the QR</h3>
+                        <p class="muted">Students open the attendance screen from the QR or the in-app scanner.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-card">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Student flow</p>
+                        <h2>Scan, verify, mark</h2>
+                    </div>
+                </div>
+                <div class="surface-stack">
+                    <div class="list-card">
+                        <h3>Scan the lecture QR</h3>
+                        <p class="muted">Use the built-in scanner page or paste the QR link manually.</p>
+                    </div>
+                    <div class="list-card">
+                        <h3>Location gets verified</h3>
+                        <p class="muted">The system checks time window and distance before attendance is accepted.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    {% elif role == "teacher" %}
+        <section class="hero-card">
+            <p class="eyebrow">Teacher dashboard</p>
+            <h1 class="hero-title">Run live attendance with confidence.</h1>
+            <p class="hero-subtitle">
+                Generate lecture QR codes, control the active time window, and keep location verification tight
+                without leaving the dashboard.
+            </p>
+            <div class="cta-row">
+                <a class="button-link" href="{% url 'create_lecture' %}">Create lecture QR</a>
+                {% if lectures %}
+                    <a class="button-link secondary" href="{% url 'lecture_attendance_report' lectures.0.id %}">Open latest report</a>
+                {% endif %}
+            </div>
+            <div class="metric-grid" style="margin-top: 1.45rem;">
+                <div class="metric-card">
+                    <span class="metric-label">Lectures created</span>
+                    <strong class="metric-value">{{ lecture_count }}</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Active windows</span>
+                    <strong class="metric-value">{{ active_lecture_count }}</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="page-grid">
+            <div class="section-card">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Recent lectures</p>
+                        <h2>Latest QR sessions</h2>
+                        <p class="muted">Each lecture keeps its own validity window and location radius.</p>
+                    </div>
+                </div>
+
+                <div class="surface-stack">
+                    {% for lecture in lectures %}
+                        <article class="list-card">
+                            <div class="pill-row">
+                                <span class="pill">Lecture</span>
+                                <span class="pill neutral">{{ lecture.attendance_count }} marked</span>
+                                <span class="pill neutral">{{ lecture.allowed_radius_meters }} meter radius</span>
+                            </div>
+                            <h3>{{ lecture.subject }}</h3>
+                            <div class="detail-list">
+                                <span>Created at {{ lecture.created_at }}</span>
+                                <span>Valid until {{ lecture.valid_until }}</span>
+                                <span>Location: {{ lecture.latitude }}, {{ lecture.longitude }}</span>
+                            </div>
+                            <div class="list-actions">
+                                <a class="button-link secondary" href="{% url 'lecture_attendance_report' lecture.id %}">View report</a>
+                                <a class="button-link subtle" href="{% url 'export_lecture_attendance_report' lecture.id %}">Export CSV</a>
+                                {% if lecture.qr_code %}
+                                    <a class="button-link subtle" href="{{ lecture.qr_code.url }}">Open QR image</a>
+                                {% endif %}
+                            </div>
+                        </article>
+                    {% empty %}
+                        <div class="empty-state">
+                            <h3>No lectures created yet.</h3>
+                            <p>Create your first lecture QR to start a live attendance session.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <aside class="section-card">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Quick guide</p>
+                        <h2>How the teacher flow works</h2>
+                    </div>
+                </div>
+                <div class="surface-stack">
+                    <div class="list-card">
+                        <h3>1. Pick the lecture point</h3>
+                        <p class="muted">Drop the marker on the map or use your current location.</p>
+                    </div>
+                    <div class="list-card">
+                        <h3>2. Set the radius</h3>
+                        <p class="muted">Students must be physically close enough before attendance is marked.</p>
+                    </div>
+                    <div class="list-card">
+                        <h3>3. Share the QR</h3>
+                        <p class="muted">Students can scan it in the app and land directly on the attendance page.</p>
+                    </div>
+                </div>
+            </aside>
+        </section>
+    {% elif role == "student" %}
+        <section class="hero-card">
+            <p class="eyebrow">Student dashboard</p>
+            <h1 class="hero-title">Scan fast. Verify location. Mark attendance.</h1>
+            <p class="hero-subtitle">
+                Scan a teacher QR code to mark attendance. Use your phone camera inside the app and let the system
+                verify time and distance before your attendance is saved.
+            </p>
+            <div class="cta-row">
+                <a class="button-link" href="{% url 'scan_qr' %}">Open QR scanner</a>
+                <a class="button-link secondary" href="{% url 'attendance_history' %}">View full history</a>
+                <a class="button-link subtle" href="{% url 'export_attendance_history' %}">Export CSV</a>
+            </div>
+            <div class="metric-grid" style="margin-top: 1.45rem;">
+                <div class="metric-card">
+                    <span class="metric-label">Total lectures</span>
+                    <strong class="metric-value">{{ total_lectures }}</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Present %</span>
+                    <strong class="metric-value">{{ present_percentage }}%</strong>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-label">Absent %</span>
+                    <strong class="metric-value">{{ absent_percentage }}%</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="page-grid">
+            <div class="section-card">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Recent activity</p>
+                        <h2>Attendance history</h2>
+                        <p class="muted">Your latest attendance records appear here after successful verification.</p>
+                    </div>
+                    <div class="button-row">
+                        <a class="button-link secondary" href="{% url 'attendance_history' %}">Open full history</a>
+                        <a class="button-link subtle" href="{% url 'export_attendance_history' %}">Export CSV</a>
+                    </div>
+                </div>
+
+                <div class="surface-stack">
+                    {% for record in attendance_records %}
+                        <article class="list-card">
+                            <div class="pill-row">
+                                <span class="pill">Marked</span>
+                                <span class="pill neutral">{{ record.lecture.teacher.username }}</span>
+                            </div>
+                            <h3>{{ record.lecture.subject }}</h3>
+                            <div class="detail-list">
+                                <span>Teacher: {{ record.lecture.teacher.username }}</span>
+                                <span>Marked at {{ record.marked_at }}</span>
+                            </div>
+                        </article>
+                    {% empty %}
+                        <div class="empty-state">
+                            <h3>No attendance marked yet.</h3>
+                            <p>Open the scanner and scan a teacher QR code to create your first record.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <aside class="section-card">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Student flow</p>
+                        <h2>Before you scan</h2>
+                    </div>
+                </div>
+                <div class="surface-stack">
+                    <div class="list-card">
+                        <h3>Allow camera access</h3>
+                        <p class="muted">The in-app scanner uses your phone camera to read the lecture QR instantly.</p>
+                    </div>
+                    <div class="list-card">
+                        <h3>Allow location access</h3>
+                        <p class="muted">Attendance is only marked after your location is captured and verified.</p>
+                    </div>
+                    <div class="list-card">
+                        <h3>Stay in range</h3>
+                        <p class="muted">If you are outside the teacher's radius, the app will reject the check-in.</p>
+                    </div>
+                </div>
+            </aside>
+        </section>
+    {% else %}
+        <section class="hero-card">
+            <p class="eyebrow">Account setup</p>
+            <h1 class="hero-title">Your role is not assigned yet.</h1>
+            <p class="hero-subtitle">This account is signed in, but it does not have a teacher or student role in the system yet.</p>
+        </section>
+    {% endif %}
+{% endblock %}

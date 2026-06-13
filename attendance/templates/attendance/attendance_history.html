@@ -1,0 +1,55 @@
+{% extends "attendance/base.html" %}
+
+{% block title %}Attendance History | Smart Attendance{% endblock %}
+
+{% block content %}
+    <section class="hero-card">
+        <p class="eyebrow">Student history</p>
+        <h1 class="hero-title">Attendance history</h1>
+        <p class="hero-subtitle">
+            Review every attendance record saved for your account and export the full history as a CSV report whenever you need it.
+        </p>
+        <div class="cta-row">
+            <a class="button-link" href="{% url 'export_attendance_history' %}">Export CSV report</a>
+            <a class="button-link secondary" href="{% url 'home' %}">Back to dashboard</a>
+        </div>
+        <div class="metric-grid" style="margin-top: 1.45rem;">
+            <div class="metric-card">
+                <span class="metric-label">Attendance records</span>
+                <strong class="metric-value">{{ attendance_count }}</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-card">
+        <div class="section-head">
+            <div>
+                <p class="eyebrow">Saved records</p>
+                <h2>Full attendance timeline</h2>
+                <p class="muted">Each entry includes the lecture, teacher, and check-in time that will also appear in the CSV export.</p>
+            </div>
+        </div>
+
+        <div class="surface-stack">
+            {% for record in attendance_records %}
+                <article class="list-card">
+                    <div class="pill-row">
+                        <span class="pill">Marked</span>
+                        <span class="pill neutral">{{ record.lecture.teacher.username }}</span>
+                    </div>
+                    <h3>{{ record.lecture.subject }}</h3>
+                    <div class="detail-list">
+                        <span>Teacher: {{ record.lecture.teacher.username }}</span>
+                        <span>Marked at {{ record.marked_at }}</span>
+                        <span>Lecture valid until {{ record.lecture.valid_until }}</span>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="empty-state">
+                    <h3>No attendance history yet.</h3>
+                    <p>Once you scan a teacher QR code successfully, your full history will appear here and can be exported.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}
